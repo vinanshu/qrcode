@@ -205,7 +205,7 @@ export default function PortraitVideoPlayer({ videoSrc = '/invitation.mp4' }) {
           <div className="video-top-bar">
             <div className="video-pill">
               <span className="live-dot" />
-              <span>Portrait Invitation</span>
+              <span>Aya's 1st Birthday & Christening</span>
             </div>
             <button 
               className="icon-btn" 

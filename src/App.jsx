@@ -44,7 +44,7 @@ export default function App() {
           </div>
         )}
         <h1 className="header-title">
-          {isQrPage ? 'Invitation QR Generator' : 'Special Invitation'}
+          {isQrPage ? 'Invitation QR Generator' : "Aya's 1st Birthday and Christening"}
         </h1>
         {isQrPage && (
           <p className="header-subtitle">

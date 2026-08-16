@@ -97,8 +97,8 @@ export default function QRCodeDownloader({ onShowToast }) {
       ctx.fillText('YOU ARE INVITED', cardWidth / 2, 120);
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 36px "Cinzel", Georgia, serif';
-      ctx.fillText('EXCLUSIVE INVITATION', cardWidth / 2, 180);
+      ctx.font = 'bold 30px "Cinzel", Georgia, serif';
+      ctx.fillText("AYA'S 1ST BIRTHDAY & CHRISTENING", cardWidth / 2, 180);
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '500 18px "Plus Jakarta Sans", sans-serif';
@@ -169,8 +169,8 @@ export default function QRCodeDownloader({ onShowToast }) {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'Exclusive Video Invitation',
-          text: 'You are invited! Scan the QR code or tap the link to watch the video invitation.',
+          title: "Aya's 1st Birthday and Christening",
+          text: "You are cordially invited! Scan the QR code or tap the link to watch the video invitation.",
           url: invitationUrl,
         });
       } catch (err) {

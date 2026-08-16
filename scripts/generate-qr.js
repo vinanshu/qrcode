@@ -8,7 +8,7 @@ const outputSvgPath = path.join(process.cwd(), 'invitation-qr-code.svg');
 const outputHtmlPath = path.join(process.cwd(), 'download-qr.html');
 
 console.log('\n================================================================');
-console.log(' ✨  EXCLUSIVE VIDEO INVITATION - TERMINAL QR CODE GENERATOR ');
+console.log(' ✨  AYA\'S 1ST BIRTHDAY AND CHRISTENING - TERMINAL QR CODE GENERATOR ');
 console.log('================================================================\n');
 console.log(` 📌 Target Vercel URL: \x1b[36m${targetUrl}\x1b[0m\n`);
 
