@@ -9,8 +9,9 @@ export default function QRCodeDownloader({ onShowToast }) {
   const [isGenerating, setIsGenerating] = useState(false);
 
   useEffect(() => {
-    // Current URL or fallback
-    const currentUrl = typeof window !== 'undefined' ? window.location.href : 'https://invitation.app';
+    // Current URL with ?play=1 so guests opening the link launch auto-play & fullscreen
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://invitation.app';
+    const currentUrl = `${origin}/?play=1`;
     setInvitationUrl(currentUrl);
     generateQRCode(currentUrl);
   }, []);

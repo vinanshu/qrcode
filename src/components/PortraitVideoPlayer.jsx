@@ -1,10 +1,12 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Play, Pause, Volume2, VolumeX, Maximize2, RotateCcw, Sparkles } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, Maximize2, RotateCcw, Sparkles, ExternalLink } from 'lucide-react';
 
 export default function PortraitVideoPlayer({ videoSrc = '/invitation.mp4' }) {
   const videoRef = useRef(null);
+  const containerRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(true);
+  const [isMuted, setIsMuted] = useState(false); // Default to unmuted when clicked to play
+  const [hasStarted, setHasStarted] = useState(false);
   const [progress, setProgress] = useState(0);
   const [currentTime, setCurrentTime] = useState('0:00');
   const [duration, setDuration] = useState('0:00');
@@ -18,14 +20,72 @@ export default function PortraitVideoPlayer({ videoSrc = '/invitation.mp4' }) {
     return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
   };
 
-  const togglePlay = () => {
+  const requestFullscreen = (element) => {
+    const el = element || videoRef.current || containerRef.current;
+    if (!el) return;
+
+    try {
+      if (el.requestFullscreen) {
+        el.requestFullscreen().catch(err => {
+          console.warn("Fullscreen request error:", err);
+          if (videoRef.current && videoRef.current !== el && videoRef.current.requestFullscreen) {
+            videoRef.current.requestFullscreen().catch(() => {});
+          }
+        });
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      } else if (el.webkitEnterFullscreen) {
+        el.webkitEnterFullscreen();
+      } else if (videoRef.current && videoRef.current.webkitEnterFullscreen) {
+        videoRef.current.webkitEnterFullscreen();
+      } else if (el.msRequestFullscreen) {
+        el.msRequestFullscreen();
+      }
+    } catch (err) {
+      console.warn("Fullscreen error:", err);
+    }
+  };
+
+  const playAndFullscreen = (e) => {
+    if (e && e.stopPropagation) e.stopPropagation();
     if (!videoRef.current) return;
+
+    setHasStarted(true);
+    
+    // Ensure sound is active on user click
+    videoRef.current.muted = false;
+    setIsMuted(false);
+
+    // Trigger play
+    const playPromise = videoRef.current.play();
+
+    // Trigger fullscreen immediately in the user click event handler
+    requestFullscreen(videoRef.current);
+
+    if (playPromise !== undefined) {
+      playPromise
+        .then(() => {
+          setIsPlaying(true);
+        })
+        .catch(err => {
+          console.warn("Play error, trying fallback:", err);
+          // If unmuted autoplay blocked, fallback to muted play + fullscreen
+          videoRef.current.muted = true;
+          setIsMuted(true);
+          videoRef.current.play().then(() => {
+            setIsPlaying(true);
+            requestFullscreen(videoRef.current);
+          }).catch(e => console.error("Play failed completely:", e));
+        });
+    }
+  };
+
+  const togglePlay = (e) => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    if (!videoRef.current) return;
+
     if (videoRef.current.paused) {
-      videoRef.current.play().then(() => {
-        setIsPlaying(true);
-      }).catch(err => {
-        console.warn("Auto-play error:", err);
-      });
+      playAndFullscreen(e);
     } else {
       videoRef.current.pause();
       setIsPlaying(false);
@@ -33,7 +93,7 @@ export default function PortraitVideoPlayer({ videoSrc = '/invitation.mp4' }) {
   };
 
   const toggleMute = (e) => {
-    e.stopPropagation();
+    if (e && e.stopPropagation) e.stopPropagation();
     if (!videoRef.current) return;
     videoRef.current.muted = !videoRef.current.muted;
     setIsMuted(videoRef.current.muted);
@@ -55,7 +115,7 @@ export default function PortraitVideoPlayer({ videoSrc = '/invitation.mp4' }) {
   };
 
   const handleSeek = (e) => {
-    e.stopPropagation();
+    if (e && e.stopPropagation) e.stopPropagation();
     const rect = e.currentTarget.getBoundingClientRect();
     const pos = (e.clientX - rect.left) / rect.width;
     if (videoRef.current) {
@@ -63,22 +123,16 @@ export default function PortraitVideoPlayer({ videoSrc = '/invitation.mp4' }) {
     }
   };
 
-  const handleFullscreen = (e) => {
-    e.stopPropagation();
-    if (!videoRef.current) return;
-    if (videoRef.current.requestFullscreen) {
-      videoRef.current.requestFullscreen();
-    } else if (videoRef.current.webkitRequestFullscreen) {
-      videoRef.current.webkitRequestFullscreen();
-    }
+  const handleFullscreenClick = (e) => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    requestFullscreen(videoRef.current);
   };
 
   const handleRestart = (e) => {
-    e.stopPropagation();
+    if (e && e.stopPropagation) e.stopPropagation();
     if (!videoRef.current) return;
     videoRef.current.currentTime = 0;
-    videoRef.current.play();
-    setIsPlaying(true);
+    playAndFullscreen(e);
   };
 
   const handleUserActivity = () => {
@@ -93,6 +147,29 @@ export default function PortraitVideoPlayer({ videoSrc = '/invitation.mp4' }) {
     }
   };
 
+  // Auto check URL query params or auto-play on first click anywhere
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const shouldAutoPlay = urlParams.get('play') === '1' || urlParams.get('autoplay') === '1' || urlParams.get('open') === '1';
+
+    if (shouldAutoPlay) {
+      // Try playing immediately if browser permits, or listen for first interaction
+      const handleFirstInteraction = () => {
+        playAndFullscreen();
+        window.removeEventListener('click', handleFirstInteraction);
+        window.removeEventListener('touchstart', handleFirstInteraction);
+      };
+      
+      window.addEventListener('click', handleFirstInteraction, { once: true });
+      window.addEventListener('touchstart', handleFirstInteraction, { once: true });
+
+      return () => {
+        window.removeEventListener('click', handleFirstInteraction);
+        window.removeEventListener('touchstart', handleFirstInteraction);
+      };
+    }
+  }, []);
+
   useEffect(() => {
     return () => {
       if (controlsTimeoutRef.current) {
@@ -104,6 +181,7 @@ export default function PortraitVideoPlayer({ videoSrc = '/invitation.mp4' }) {
   return (
     <div className="video-section">
       <div 
+        ref={containerRef}
         className="video-frame-wrapper"
         onMouseMove={handleUserActivity}
         onTouchStart={handleUserActivity}
@@ -139,15 +217,12 @@ export default function PortraitVideoPlayer({ videoSrc = '/invitation.mp4' }) {
             </button>
           </div>
 
-          {/* Center Play/Pause button if paused or clicked */}
+          {/* Center Play/Pause button if paused */}
           {!isPlaying && (
             <button 
               className="video-center-btn" 
-              onClick={(e) => {
-                e.stopPropagation();
-                togglePlay();
-              }}
-              aria-label="Play Video"
+              onClick={playAndFullscreen}
+              aria-label="Play Video Fullscreen"
             >
               <Play size={28} style={{ marginLeft: '4px' }} fill="#0b0d11" />
             </button>
@@ -172,7 +247,7 @@ export default function PortraitVideoPlayer({ videoSrc = '/invitation.mp4' }) {
                 </span>
               </div>
 
-              <button className="icon-btn" onClick={handleFullscreen} title="Fullscreen" aria-label="Fullscreen">
+              <button className="icon-btn" onClick={handleFullscreenClick} title="Fullscreen" aria-label="Fullscreen">
                 <Maximize2 size={16} />
               </button>
             </div>
@@ -182,3 +257,4 @@ export default function PortraitVideoPlayer({ videoSrc = '/invitation.mp4' }) {
     </div>
   );
 }
+
